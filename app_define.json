@@ -4,10 +4,10 @@
     "serviceId": "992e507e04614afbb62cde034d649247",
     "label": "",
     "description": "",
-    "version":"2.0.0-SNAPSHOT",
+    "version":"3.0.0-SNAPSHOT",
     "fileSuffix":"",
     "packagePath":"",
-    "packageName":"RepoService-server-2.0.0-SNAPSHOT",
+    "packageName":"RepoService-server-3.0.0-SNAPSHOT",
     "type":"microService",
     "processes": {
         "ImageAi-Agent": {
