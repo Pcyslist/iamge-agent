@@ -22,8 +22,12 @@ else
     echo "✅ golangci-lint 已安装，版本：$(golangci-lint --version)"
 fi
 
+go version
+
 echo "config go proxy..."
 go env -w GOPROXY=http://cloudartifact.ipd.hihonor.com/artifactory/go-remote/
+
+
 
 go env -w GOSUMDB=off 
 echo "sync depence mode..."
