@@ -1,0 +1,18 @@
+{
+    "fileVersion": "1",
+    "name": "ImageAi-Go",
+    "serviceId": "d30a6df0e80f40d9b9c623e458372042",
+    "label": "",
+    "description": "",
+    "version":"2.0.0-SNAPSHOT",
+    "fileSuffix":"",
+    "packagePath":"",
+    "packageName":"RepoService-server-2.0.0-SNAPSHOT",
+    "type":"microService",
+    "processes": {
+        "ImageAi-Go": {
+            "subscribes": [
+            ]  
+        }
+    }
+}
