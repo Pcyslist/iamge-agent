@@ -1,27 +1,34 @@
 package service
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 
 	"com.hihonor.imageagent/internal/config"
 	"com.hihonor.imageagent/internal/model"
+
+	"github.com/imroc/req/v3"
 )
 
 // AgentService 代理服务
 type AgentService struct {
-	config     *config.Config
-	httpClient *http.Client
+	config        *config.Config
+	tritonClient  *req.Client
+	llmClient     *req.Client
 }
 
 // NewAgentService 创建服务实例
 func NewAgentService(cfg *config.Config) *AgentService {
+	// Triton客户端：明确不使用代理
+	tritonClient := req.C().SetProxy(nil)
+
+	// LLM客户端
+	llmClient := req.C()
+
 	return &AgentService{
-		config:     cfg,
-		httpClient: &http.Client{},
+		config:       cfg,
+		tritonClient: tritonClient,
+		llmClient:    llmClient,
 	}
 }
 
@@ -54,7 +61,7 @@ func (s *AgentService) Process(req *model.AgentRequest) (*model.FinalResponse, e
 	return finalResult, nil
 }
 
-// Preprocess 调用Triton前处理
+// Preprocess 调用Triton前处理（不使用代理）
 func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessResult, error) {
 	input := model.PreprocessInput{
 		ProcessType: "preprocess",
@@ -89,66 +96,48 @@ func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessRes
 }
 
 // CallLLM 调用大模型
-func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]interface{}, error) {
-	reqBody := map[string]interface{}{
-		"model":      s.config.Doubao.Model,
-		"messages":   preResult.Messages,
-		"tools":      preResult.Tools,
+func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error) {
+	reqBody := map[string]any{
+		"model":       s.config.Doubao.Model,
+		"messages":    preResult.Messages,
+		"tools":       preResult.Tools,
 		"tool_choice": "auto",
-		"max_tokens": 512,
+		"max_tokens":  512,
 		"temperature": 0.0,
 	}
 
-	reqBytes, err := json.Marshal(reqBody)
-	if err != nil {
-		return nil, err
-	}
-
-	httpReq, err := http.NewRequest("POST", s.config.Doubao.URL+"/chat/completions", bytes.NewReader(reqBytes))
-	if err != nil {
-		return nil, err
-	}
-
-	httpReq.Header.Set("Content-Type", "application/json")
-	httpReq.Header.Set("Authorization", "Bearer "+s.config.Doubao.APIKey)
-
-	resp, err := s.httpClient.Do(httpReq)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("llm api error: status=%d, body=%s", resp.StatusCode, string(body))
-	}
-
 	var llmResp model.LLMResponse
-	if err := json.Unmarshal(body, &llmResp); err != nil {
+	resp, err := s.llmClient.R().
+		SetHeader("Authorization", "Bearer "+s.config.Doubao.APIKey).
+		SetBody(reqBody).
+		SetSuccessResult(&llmResp).
+		Post(s.config.Doubao.URL + "/chat/completions")
+
+	if err != nil {
 		return nil, err
+	}
+
+	if !resp.IsSuccessState() {
+		return nil, fmt.Errorf("llm api error: status=%d, body=%s", resp.StatusCode, resp.String())
 	}
 
 	// 提取tool_calls，格式: [["tool_name", {params}], ...]
-	var toolCalls []interface{}
+	var toolCalls []any
 	if len(llmResp.Choices) > 0 && len(llmResp.Choices[0].Message.ToolCalls) > 0 {
 		for _, tc := range llmResp.Choices[0].Message.ToolCalls {
-			var params map[string]interface{}
+			var params map[string]any
 			if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
-				params = make(map[string]interface{})
+				params = make(map[string]any)
 			}
-			toolCalls = append(toolCalls, []interface{}{tc.Function.Name, params})
+			toolCalls = append(toolCalls, []any{tc.Function.Name, params})
 		}
 	}
 
 	return toolCalls, nil
 }
 
-// Postprocess 调用Triton后处理
-func (s *AgentService) Postprocess(toolCalls []interface{}, sessionId, requestId, userInput string) (*model.FinalResponse, error) {
+// Postprocess 调用Triton后处理（不使用代理）
+func (s *AgentService) Postprocess(toolCalls []any, sessionId, requestId, userInput string) (*model.FinalResponse, error) {
 	input := model.PostprocessInput{
 		ProcessType: "postprocess",
 		ToolCalls:   toolCalls,
@@ -181,38 +170,20 @@ func (s *AgentService) Postprocess(toolCalls []interface{}, sessionId, requestId
 	return &result, nil
 }
 
-// callTriton 调用Triton服务
-func (s *AgentService) callTriton(req *model.TritonRequest, result interface{}) error {
-	reqBytes, err := json.Marshal(req)
-	if err != nil {
-		return err
-	}
-
-	httpReq, err := http.NewRequest("POST", s.config.Triton.URL, bytes.NewReader(reqBytes))
-	if err != nil {
-		return err
-	}
-
-	httpReq.Header.Set("Content-Type", "application/json")
-
-	resp, err := s.httpClient.Do(httpReq)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("triton error: status=%d, body=%s", resp.StatusCode, string(body))
-	}
-
+// callTriton 调用Triton服务（使用不代理的客户端）
+func (s *AgentService) callTriton(req *model.TritonRequest, result any) error {
 	var tritonResp model.TritonResponse
-	if err := json.Unmarshal(body, &tritonResp); err != nil {
+	resp, err := s.tritonClient.R().
+		SetBody(req).
+		SetSuccessResult(&tritonResp).
+		Post(s.config.Triton.URL)
+
+	if err != nil {
 		return err
+	}
+
+	if !resp.IsSuccessState() {
+		return fmt.Errorf("triton error: status=%d, body=%s", resp.StatusCode, resp.String())
 	}
 
 	if len(tritonResp.Outputs) == 0 || len(tritonResp.Outputs[0].Data) == 0 {
