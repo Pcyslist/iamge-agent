@@ -63,12 +63,18 @@ func (s *AgentService) Process(req *model.AgentRequest) (*model.FinalResponse, e
 
 // Preprocess 调用Triton前处理（不使用代理）
 func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessResult, error) {
+	// 转换Tool格式为LLM标准格式
+	llmTools := make([]model.LLMTool, len(req.Tools))
+	for i, tool := range req.Tools {
+		llmTools[i] = *tool.ConvertToLLMFormat()
+	}
+
 	input := model.PreprocessInput{
 		ProcessType: "preprocess",
 		AgentName:   req.AgentName,
 		Session:     req.Session,
 		Data:        req.Data,
-		Tools:       req.Tools,
+		Tools:       llmTools,
 	}
 
 	inputBytes, err := json.Marshal(input)

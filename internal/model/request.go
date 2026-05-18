@@ -25,8 +25,32 @@ type Message struct {
 	Content string `json:"content"`
 }
 
-// Tool 工具定义
+// Tool 工具定义（新格式-客户端输入）
 type Tool struct {
+	AppPkg      string     `json:"appPkg"`
+	Channel     string     `json:"channel"`
+	Description string     `json:"description"`
+	InputSchema InputSchema `json:"inputSchema"`
+	Name        string     `json:"name"`
+}
+
+// InputSchema 输入schema
+type InputSchema struct {
+	Type       string                   `json:"type"`
+	Properties map[string]PropertySchema `json:"properties"`
+	Required   []string                 `json:"required"`
+}
+
+// PropertySchema 属性schema
+type PropertySchema struct {
+	Type        string                   `json:"type"`
+	Description string                   `json:"description"`
+	Properties  map[string]PropertySchema `json:"properties,omitempty"`
+	Required    []string                 `json:"required,omitempty"`
+}
+
+// LLMTool LLM标准工具格式（转换后）
+type LLMTool struct {
 	Type     string      `json:"type"`
 	Function FunctionDef `json:"function"`
 }
@@ -35,7 +59,24 @@ type Tool struct {
 type FunctionDef struct {
 	Name        string                 `json:"name"`
 	Description string                 `json:"description"`
-	Parameters  map[string]interface{} `json:"parameters,omitempty"`
+	Parameters  map[string]interface{} `json:"parameters"`
+}
+
+// ConvertToLLMFormat 将Tool转换为LLM标准格式
+func (t *Tool) ConvertToLLMFormat() *LLMTool {
+	params := map[string]interface{}{
+		"type":       t.InputSchema.Type,
+		"properties": t.InputSchema.Properties,
+		"required":   t.InputSchema.Required,
+	}
+	return &LLMTool{
+		Type: "function",
+		Function: FunctionDef{
+			Name:        t.Name,
+			Description: t.Description,
+			Parameters:  params,
+		},
+	}
 }
 
 // TritonRequest Triton KServe格式请求
@@ -64,17 +105,17 @@ type TritonOutput struct {
 
 // PreprocessInput 前处理输入
 type PreprocessInput struct {
-	ProcessType string  `json:"PROCESS_TYPE"`
-	AgentName   string  `json:"agentName"`
-	Session     Session `json:"session"`
-	Data        Data    `json:"data"`
-	Tools       []Tool  `json:"tools"`
+	ProcessType string    `json:"PROCESS_TYPE"`
+	AgentName   string    `json:"agentName"`
+	Session     Session   `json:"session"`
+	Data        Data      `json:"data"`
+	Tools       []LLMTool `json:"tools"`
 }
 
 // PreprocessResult 前处理结果
 type PreprocessResult struct {
 	Messages  []Message `json:"messages"`
-	Tools     []Tool    `json:"tools"`
+	Tools     []LLMTool `json:"tools"`
 	SessionId string    `json:"sessionId"`
 	RequestId string    `json:"requestId"`
 }
