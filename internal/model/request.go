@@ -27,26 +27,26 @@ type Message struct {
 
 // Tool 工具定义（新格式-客户端输入）
 type Tool struct {
-	AppPkg      string     `json:"appPkg"`
-	Channel     string     `json:"channel"`
-	Description string     `json:"description"`
+	AppPkg      string      `json:"appPkg"`
+	Channel     string      `json:"channel"`
+	Description string      `json:"description"`
 	InputSchema InputSchema `json:"inputSchema"`
-	Name        string     `json:"name"`
+	Name        string      `json:"name"`
 }
 
 // InputSchema 输入schema
 type InputSchema struct {
-	Type       string                   `json:"type"`
+	Type       string                    `json:"type"`
 	Properties map[string]PropertySchema `json:"properties"`
-	Required   []string                 `json:"required"`
+	Required   []string                  `json:"required"`
 }
 
 // PropertySchema 属性schema
 type PropertySchema struct {
-	Type        string                   `json:"type"`
-	Description string                   `json:"description"`
+	Type        string                    `json:"type"`
+	Description string                    `json:"description"`
 	Properties  map[string]PropertySchema `json:"properties,omitempty"`
-	Required    []string                 `json:"required,omitempty"`
+	Required    []string                  `json:"required,omitempty"`
 }
 
 // LLMTool LLM标准工具格式（转换后）
