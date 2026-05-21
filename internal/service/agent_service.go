@@ -103,8 +103,10 @@ func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessRes
 
 // CallLLM 调用大模型
 func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error) {
+	llmCfg := s.config.GetActiveLLM()
+
 	reqBody := map[string]any{
-		"model":       s.config.Doubao.Model,
+		"model":       llmCfg.Model,
 		"messages":    preResult.Messages,
 		"tools":       preResult.Tools,
 		"tool_choice": "auto",
@@ -114,10 +116,10 @@ func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error)
 
 	var llmResp model.LLMResponse
 	resp, err := s.llmClient.R().
-		SetHeader("Authorization", "Bearer "+s.config.Doubao.APIKey).
+		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
 		SetBody(reqBody).
 		SetSuccessResult(&llmResp).
-		Post(s.config.Doubao.URL + "/chat/completions")
+		Post(llmCfg.URL + "/chat/completions")
 
 	if err != nil {
 		return nil, err

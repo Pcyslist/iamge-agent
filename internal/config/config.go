@@ -10,7 +10,9 @@ import (
 type Config struct {
 	Server ServerConfig `yaml:"server"`
 	Triton TritonConfig `yaml:"triton"`
-	Doubao DoubaoConfig `yaml:"doubao"`
+	Doubao LLMConfig   `yaml:"doubao"`
+	Qianwen LLMConfig  `yaml:"qianwen"`
+	LLM    LLMSelect   `yaml:"llm"`
 }
 
 // ServerConfig 服务配置
@@ -23,11 +25,26 @@ type TritonConfig struct {
 	URL string `yaml:"url"`
 }
 
-// DoubaoConfig Doubao配置
-type DoubaoConfig struct {
+// LLMConfig 大模型配置
+type LLMConfig struct {
 	APIKey string `yaml:"api_key"`
 	URL    string `yaml:"url"`
 	Model  string `yaml:"model"`
+}
+
+// LLMSelect 大模型选择配置
+type LLMSelect struct {
+	Provider string `yaml:"provider"`
+}
+
+// GetActiveLLM 根据provider配置返回当前使用的大模型配置
+func (c *Config) GetActiveLLM() *LLMConfig {
+	switch c.LLM.Provider {
+	case "qianwen":
+		return &c.Qianwen
+	default:
+		return &c.Doubao
+	}
 }
 
 // Load 加载配置
