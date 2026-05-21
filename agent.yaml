@@ -15,4 +15,4 @@ qianwen:
   model: qwen3-vl-flash
 
 llm:
-  provider: doubao
+  provider: qianwen
