@@ -12,9 +12,9 @@ import (
 
 // AgentService 代理服务
 type AgentService struct {
-	config        *config.Config
-	tritonClient  *req.Client
-	llmClient     *req.Client
+	config       *config.Config
+	tritonClient *req.Client
+	llmClient    *req.Client
 }
 
 // NewAgentService 创建服务实例
@@ -117,7 +117,7 @@ func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error)
 	var llmResp model.LLMResponse
 	resp, err := s.llmClient.R().
 		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
-		SetBody(reqBody).
+		SetBodyJsonMarshal(reqBody).
 		SetSuccessResult(&llmResp).
 		Post(llmCfg.URL + "/chat/completions")
 
@@ -182,7 +182,7 @@ func (s *AgentService) Postprocess(toolCalls []any, sessionId, requestId, userIn
 func (s *AgentService) callTriton(req *model.TritonRequest, result any) error {
 	var tritonResp model.TritonResponse
 	resp, err := s.tritonClient.R().
-		SetBody(req).
+		SetBodyJsonMarshal(req).
 		SetSuccessResult(&tritonResp).
 		Post(s.config.Triton.URL)
 
@@ -198,5 +198,12 @@ func (s *AgentService) callTriton(req *model.TritonRequest, result any) error {
 		return fmt.Errorf("empty triton response")
 	}
 
+	fmt.Printf("triton input: %s\n", string(mastJsonMarshal(req)))
+	fmt.Printf("triton output: %s\n", tritonResp.Outputs[0].Data[0])
 	return json.Unmarshal([]byte(tritonResp.Outputs[0].Data[0]), result)
+}
+
+func mastJsonMarshal(obj any) []byte {
+	data, _ := json.Marshal(obj)
+	return data
 }

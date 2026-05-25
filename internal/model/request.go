@@ -66,7 +66,7 @@ type FunctionDef struct {
 func (t *Tool) ConvertToLLMFormat() *LLMTool {
 	params := map[string]interface{}{
 		"type":       t.InputSchema.Type,
-		"properties": t.InputSchema.Properties,
+		"properties": t.InputSchema.Properties[t.InputSchema.Required[0]].Properties,
 		"required":   t.InputSchema.Required,
 	}
 	return &LLMTool{
