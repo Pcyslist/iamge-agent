@@ -1,11 +1,13 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 
 	"com.hihonor.imageagent/internal/config"
 	"com.hihonor.imageagent/internal/model"
+	"com.hihonor.imageagent/pkgs/httpx"
 
 	"github.com/imroc/req/v3"
 )
@@ -33,7 +35,7 @@ func NewAgentService(cfg *config.Config) *AgentService {
 }
 
 // Process 处理完整流程
-func (s *AgentService) Process(req *model.AgentRequest) (*model.FinalResponse, error) {
+func (s *AgentService) Process(ctx context.Context, req *model.AgentRequest) (*model.FinalResponse, error) {
 	// 获取用户输入
 	userInput := ""
 	if len(req.Data.Messages) > 0 {
@@ -41,19 +43,19 @@ func (s *AgentService) Process(req *model.AgentRequest) (*model.FinalResponse, e
 	}
 
 	// 1. 前处理
-	preResult, err := s.Preprocess(req)
+	preResult, err := s.Preprocess(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("preprocess failed: %w", err)
 	}
 
 	// 2. 调用大模型
-	toolCalls, err := s.CallLLM(preResult)
+	toolCalls, err := s.CallLLM(ctx, preResult)
 	if err != nil {
 		return nil, fmt.Errorf("llm call failed: %w", err)
 	}
 
 	// 3. 后处理
-	finalResult, err := s.Postprocess(toolCalls, preResult.SessionId, preResult.RequestId, userInput)
+	finalResult, err := s.Postprocess(ctx, toolCalls, preResult.SessionId, preResult.RequestId, userInput)
 	if err != nil {
 		return nil, fmt.Errorf("postprocess failed: %w", err)
 	}
@@ -62,7 +64,7 @@ func (s *AgentService) Process(req *model.AgentRequest) (*model.FinalResponse, e
 }
 
 // Preprocess 调用Triton前处理（不使用代理）
-func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessResult, error) {
+func (s *AgentService) Preprocess(ctx context.Context, req *model.AgentRequest) (*model.PreprocessResult, error) {
 	// 转换Tool格式为LLM标准格式
 	llmTools := make([]model.LLMTool, len(req.Tools))
 	for i, tool := range req.Tools {
@@ -94,7 +96,7 @@ func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessRes
 	}
 
 	var result model.PreprocessResult
-	if err := s.callTriton(&tritonReq, &result); err != nil {
+	if err := s.callTriton(ctx, &tritonReq, &result); err != nil {
 		return nil, err
 	}
 
@@ -102,7 +104,7 @@ func (s *AgentService) Preprocess(req *model.AgentRequest) (*model.PreprocessRes
 }
 
 // CallLLM 调用大模型
-func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error) {
+func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessResult) ([]any, error) {
 	llmCfg := s.config.GetActiveLLM()
 
 	reqBody := map[string]any{
@@ -115,15 +117,16 @@ func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error)
 	}
 
 	var llmResp model.LLMResponse
-	resp, err := s.llmClient.R().
+	resp, err := httpx.GetClient().
+		R().SetContext(ctx).
 		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
 		SetBodyJsonMarshal(reqBody).
 		SetSuccessResult(&llmResp).
 		Post(llmCfg.URL + "/chat/completions")
-
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = resp.Body.Close() }()
 
 	if !resp.IsSuccessState() {
 		return nil, fmt.Errorf("llm api error: status=%d, body=%s", resp.StatusCode, resp.String())
@@ -145,7 +148,7 @@ func (s *AgentService) CallLLM(preResult *model.PreprocessResult) ([]any, error)
 }
 
 // Postprocess 调用Triton后处理（不使用代理）
-func (s *AgentService) Postprocess(toolCalls []any, sessionId, requestId, userInput string) (*model.FinalResponse, error) {
+func (s *AgentService) Postprocess(ctx context.Context, toolCalls []any, sessionId, requestId, userInput string) (*model.FinalResponse, error) {
 	input := model.PostprocessInput{
 		ProcessType: "postprocess",
 		ToolCalls:   toolCalls,
@@ -171,7 +174,7 @@ func (s *AgentService) Postprocess(toolCalls []any, sessionId, requestId, userIn
 	}
 
 	var result model.FinalResponse
-	if err := s.callTriton(&tritonReq, &result); err != nil {
+	if err := s.callTriton(ctx, &tritonReq, &result); err != nil {
 		return nil, err
 	}
 
@@ -179,16 +182,17 @@ func (s *AgentService) Postprocess(toolCalls []any, sessionId, requestId, userIn
 }
 
 // callTriton 调用Triton服务（使用不代理的客户端）
-func (s *AgentService) callTriton(req *model.TritonRequest, result any) error {
+func (s *AgentService) callTriton(ctx context.Context, req *model.TritonRequest, result any) error {
 	var tritonResp model.TritonResponse
-	resp, err := s.tritonClient.R().
+	resp, err := httpx.GetNoProxyClient().
+		R().SetContext(ctx).
 		SetBodyJsonMarshal(req).
 		SetSuccessResult(&tritonResp).
 		Post(s.config.Triton.URL)
-
 	if err != nil {
 		return err
 	}
+	defer func() { _ = resp.Body.Close() }()
 
 	if !resp.IsSuccessState() {
 		return fmt.Errorf("triton error: status=%d, body=%s", resp.StatusCode, resp.String())
@@ -198,12 +202,7 @@ func (s *AgentService) callTriton(req *model.TritonRequest, result any) error {
 		return fmt.Errorf("empty triton response")
 	}
 
-	fmt.Printf("triton input: %s\n", string(mastJsonMarshal(req)))
-	fmt.Printf("triton output: %s\n", tritonResp.Outputs[0].Data[0])
+	// fmt.Printf("triton input: %s\n", string(mastJsonMarshal(req)))
+	// fmt.Printf("triton output: %s\n", tritonResp.Outputs[0].Data[0])
 	return json.Unmarshal([]byte(tritonResp.Outputs[0].Data[0]), result)
-}
-
-func mastJsonMarshal(obj any) []byte {
-	data, _ := json.Marshal(obj)
-	return data
 }

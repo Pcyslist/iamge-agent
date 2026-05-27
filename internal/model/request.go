@@ -25,16 +25,17 @@ type Message struct {
 	Content string `json:"content"`
 }
 
-// Tool 工具定义（新格式-客户端输入）
+// Tool 工具定义（客户端输入）
 type Tool struct {
-	AppPkg      string      `json:"appPkg"`
-	Channel     string      `json:"channel"`
-	Description string      `json:"description"`
-	InputSchema InputSchema `json:"inputSchema"`
-	Name        string      `json:"name"`
+	AppPkg          string      `json:"appPkg"`
+	Channel         string      `json:"channel"`
+	Description     string      `json:"description"`
+	InputSchema     InputSchema `json:"inputSchema"`
+	Name            string      `json:"name"`
+	UnderageControl bool        `json:"underageControl"`
 }
 
-// InputSchema 输入schema
+// InputSchema 输入schema（properties 为扁平的参数列表）
 type InputSchema struct {
 	Type       string                    `json:"type"`
 	Properties map[string]PropertySchema `json:"properties"`
@@ -45,6 +46,7 @@ type InputSchema struct {
 type PropertySchema struct {
 	Type        string                    `json:"type"`
 	Description string                    `json:"description"`
+	Enum        []interface{}             `json:"enum,omitempty"`
 	Properties  map[string]PropertySchema `json:"properties,omitempty"`
 	Required    []string                  `json:"required,omitempty"`
 }
@@ -62,13 +64,31 @@ type FunctionDef struct {
 	Parameters  map[string]interface{} `json:"parameters"`
 }
 
-// ConvertToLLMFormat 将Tool转换为LLM标准格式
+// ConvertToLLMFormat 将客户端 Tool 转为 LLM 标准 function-tool 格式
 func (t *Tool) ConvertToLLMFormat() *LLMTool {
+	properties := make(map[string]interface{}, len(t.InputSchema.Properties))
+	for key, prop := range t.InputSchema.Properties {
+		item := map[string]interface{}{
+			"type":        prop.Type,
+			"description": prop.Description,
+		}
+		if len(prop.Enum) > 0 {
+			item["enum"] = prop.Enum
+		}
+		properties[key] = item
+	}
+
+	schemaType := t.InputSchema.Type
+	if schemaType == "" {
+		schemaType = "object"
+	}
+
 	params := map[string]interface{}{
-		"type":       t.InputSchema.Type,
-		"properties": t.InputSchema.Properties[t.InputSchema.Required[0]].Properties,
+		"type":       schemaType,
+		"properties": properties,
 		"required":   t.InputSchema.Required,
 	}
+
 	return &LLMTool{
 		Type: "function",
 		Function: FunctionDef{

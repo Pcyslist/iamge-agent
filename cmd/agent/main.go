@@ -7,6 +7,7 @@ import (
 	"com.hihonor.imageagent/internal/config"
 	"com.hihonor.imageagent/internal/handler"
 	"com.hihonor.imageagent/internal/service"
+	"com.hihonor.imageagent/pkgs/httpx"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,7 +20,7 @@ func main() {
 	agentSvc := service.NewAgentService(cfg)
 	agentHandler := handler.NewAgentHandler(agentSvc)
 
-	r := gin.Default()
+	r := httpx.NewServer("AgentService")
 
 	// 注册路由
 	r.GET("/agent/v1/hello", func(c *gin.Context) {
