@@ -24,7 +24,7 @@ func traceMiddleware() gin.HandlerFunc {
 	}
 }
 
-func accessLogMiddleware(headers []string, headersOnErr []string) gin.HandlerFunc {
+func accessLogMiddleware(headersOnSuc []string, headersOnErr []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		logHeaders := func(evt *zerolog.Event, headers []string) {
 			for _, header := range headers {
@@ -48,6 +48,8 @@ func accessLogMiddleware(headers []string, headersOnErr []string) gin.HandlerFun
 			}
 			evt = log.W(c.Request.Context()).Str("req", buf.String())
 			logHeaders(evt, headersOnErr)
+		} else {
+			logHeaders(evt, headersOnSuc)
 		}
 
 		evt.Str("method", c.Request.Method).
@@ -60,18 +62,17 @@ func accessLogMiddleware(headers []string, headersOnErr []string) gin.HandlerFun
 			evt.Str("query", c.Request.URL.RawQuery)
 		}
 
-		logHeaders(evt, headers)
 		evt.Msg("HttpServerLog")
 	}
 }
 
-func NewServer(name string) *gin.Engine {
+func NewServer(name string, headers []string, headersOnErr []string) *gin.Engine {
 	r := gin.New()
 	r.Use(
 		gin.Recovery(),
 		otelgin.Middleware(name, otelgin.WithSpanNameFormatter(spanNameFormatter)),
 		traceMiddleware(),
-		accessLogMiddleware(nil, nil),
+		accessLogMiddleware(headers, headersOnErr),
 	)
 	return r
 }

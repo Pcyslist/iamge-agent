@@ -122,7 +122,7 @@ func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessR
 		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
 		SetBodyJsonMarshal(reqBody).
 		SetSuccessResult(&llmResp).
-		Post(llmCfg.URL + "/chat/completions")
+		Post(llmCfg.Host + "/chat/completions")
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +188,7 @@ func (s *AgentService) callTriton(ctx context.Context, req *model.TritonRequest,
 		R().SetContext(ctx).
 		SetBodyJsonMarshal(req).
 		SetSuccessResult(&tritonResp).
-		Post(s.config.Triton.URL)
+		Post(s.config.Triton.Host)
 	if err != nil {
 		return err
 	}

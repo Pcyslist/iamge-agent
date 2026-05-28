@@ -7,6 +7,8 @@ import (
 	"os"
 
 	"github.com/rs/zerolog"
+
+	"com.hihonor.imageagent/pkgs/trace"
 )
 
 var defaultLogger zerolog.Logger
@@ -44,5 +46,10 @@ func SetLogLevel(logLevel zerolog.Level) {
 }
 
 func with(ctx context.Context, evt *zerolog.Event) *zerolog.Event {
-	return evt.Timestamp()
+	traceID := trace.GetTraceID(ctx)
+	if traceID == "" {
+		traceID = "dead"
+	}
+
+	return evt.Timestamp().Str("trace_id", traceID)
 }

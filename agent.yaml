@@ -2,15 +2,15 @@ server:
   port: 8080
 
 triton:
-  url: "http://10.78.8.9:6200/v2/models/CameraAgentBrain/versions/1/infer"
+  host: "http://10.78.8.9:6200/v2/models/CameraAgentBrain/versions/1/infer"
 
 doubao:
   api_key: "9c62b045-a9d6-402d-a6fb-02824f7412d2"
-  url: "https://ark.cn-beijing.volces.com/api/v3"
+  host: "https://ark.cn-beijing.volces.com/api/v3"
   model: "ep-20260331165849-fw26h"
 
 qianwen:
-  url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  host: "https://dashscope.aliyuncs.com/compatible-mode/v1"
   api_key: sk-debac076eb194be0a7ce60c587ffc585
   model: qwen3-vl-flash
 

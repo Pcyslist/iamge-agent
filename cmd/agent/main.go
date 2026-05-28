@@ -21,7 +21,8 @@ func main() {
 	agentSvc := service.NewAgentService(cfg)
 	agentHandler := handler.NewAgentHandler(agentSvc)
 
-	r := httpx.NewServer("AgentService")
+	headers := []string{config.HeaderXTraceID}
+	r := httpx.NewServer("AgentService", headers, config.HeaderXAll)
 
 	// 注册路由
 	r.GET("/agent/v1/hello", func(c *gin.Context) {
