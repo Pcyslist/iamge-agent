@@ -10,10 +10,19 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/propagation"
 
 	"com.hihonor.imageagent/pkgs/log"
 	"com.hihonor.imageagent/pkgs/util"
 )
+
+func traceMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		otel.GetTextMapPropagator().Inject(c.Request.Context(), propagation.HeaderCarrier(c.Writer.Header()))
+		c.Next()
+	}
+}
 
 func accessLogMiddleware(headers []string, headersOnErr []string) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -61,6 +70,7 @@ func NewServer(name string) *gin.Engine {
 	r.Use(
 		gin.Recovery(),
 		otelgin.Middleware(name, otelgin.WithSpanNameFormatter(spanNameFormatter)),
+		traceMiddleware(),
 		accessLogMiddleware(nil, nil),
 	)
 	return r

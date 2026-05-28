@@ -8,6 +8,7 @@ import (
 	"com.hihonor.imageagent/internal/handler"
 	"com.hihonor.imageagent/internal/service"
 	"com.hihonor.imageagent/pkgs/httpx"
+	_ "com.hihonor.imageagent/pkgs/trace"
 
 	"github.com/gin-gonic/gin"
 )
