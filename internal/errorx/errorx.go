@@ -17,7 +17,7 @@ type Error struct {
 
 func (e Error) Error() string {
 	if e.Detail != "" {
-		return fmt.Sprintf("%s：%s", e.Message, e.Detail)
+		return fmt.Sprintf("%s: %s", e.Message, e.Detail)
 	}
 	return e.Message
 }
@@ -57,9 +57,10 @@ var (
 	ErrMissingUDID  = Error{Code: "100101004003", StatusCode: http.StatusBadRequest, Message: "missing udid"}
 	ErrInvalidToken = Error{Code: "100101004004", StatusCode: http.StatusUnauthorized, Message: "invalid token"}
 
-	ErrInvalidParameter = Error{Code: "100200004001", StatusCode: http.StatusBadRequest, Message: "invalid parameter"}
-	ErrRiskControl      = Error{Code: "100200004002", StatusCode: http.StatusForbidden, Message: "content is NSFW"}
-	ErrContextCanceled  = Error{Code: "100200004003", StatusCode: http.StatusBadRequest, Message: "context canceled"}
+	ErrInvalidParameter       = Error{Code: "100200004001", StatusCode: http.StatusBadRequest, Message: "invalid parameter"}
+	ErrRiskControl            = Error{Code: "100200004002", StatusCode: http.StatusForbidden, Message: "content is NSFW"}
+	ErrContextCanceled        = Error{Code: "100200004003", StatusCode: http.StatusBadRequest, Message: "context canceled"}
+	ErrInstructionUnsupported = Error{Code: "100200004004", StatusCode: http.StatusBadRequest, Message: "user instruction unsupported"}
 
 	ErrRequestLLM = Error{Code: "100200005001", StatusCode: http.StatusInternalServerError, Message: "fail to call llm"}
 	ErrUnknown    = Error{Code: "100200005999", StatusCode: http.StatusInternalServerError, Message: "Unknown internal server error"}

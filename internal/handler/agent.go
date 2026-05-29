@@ -48,7 +48,7 @@ func (h *AgentHandler) Process(c *gin.Context) {
 
 	result, err := h.service.Process(c.Request.Context(), &req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		Err(c, err)
 		return
 	}
 
