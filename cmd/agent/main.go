@@ -25,7 +25,7 @@ func main() {
 
 	headers := []string{config.HeaderXTraceID}
 	r := httpx.NewServer("AgentService", headers, config.HeaderXAll)
-	r.Use(service.AuthMiddleware())
+	// r.Use(service.AuthMiddleware())
 
 	r.GET("/agent/v1/hello", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
