@@ -16,3 +16,21 @@ qianwen:
 
 llm:
   provider: qianwen
+
+risk_control:
+  host: ""
+  business_id: "ImageCloud"
+  secret_key: 
+  image_scene_id: ""
+  video_scene_id: ""
+  text_scene_id: "PROMPT"
+  image_identify_timeout: "10s"
+  video_identify_timeout: "20s"
+  identify_request_timeout: "5s"
+  group_id: ""
+  image_identify_topic: ""
+  video_identify_topic: ""
+
+auth:
+  jwt_secret: 
+  ua_white_list:

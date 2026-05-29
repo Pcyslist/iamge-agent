@@ -1,19 +1,29 @@
 package config
 
 import (
-	"os"
+	"log"
 	"strings"
 
 	"github.com/spf13/viper"
+
+	"com.hihonor.imageagent/pkgs/kafka"
+	"com.hihonor.imageagent/pkgs/redis"
+	"com.hihonor.imageagent/pkgs/riskcontrol"
 )
+
+var globalConfig *Config
 
 // Config 应用配置
 type Config struct {
-	Server  ServerConfig `mapstructure:"server"`
-	Triton  TritonConfig `mapstructure:"triton"`
-	Doubao  LLMConfig    `mapstructure:"doubao"`
-	Qianwen LLMConfig    `mapstructure:"qianwen"`
-	LLM     LLMSelect    `mapstructure:"llm"`
+	Server      ServerConfig       `mapstructure:"server"`
+	Triton      TritonConfig       `mapstructure:"triton"`
+	Doubao      LLMConfig          `mapstructure:"doubao"`
+	Qianwen     LLMConfig          `mapstructure:"qianwen"`
+	LLM         LLMSelect          `mapstructure:"llm"`
+	Redis       *redis.Config      `mapstructure:"redis"`
+	Kafka       *kafka.Config      `mapstructure:"kafka"`
+	RiskControl riskcontrol.Config `mapstructure:"risk_control"`
+	Auth        AuthConfig         `mapstructure:"auth"`
 }
 
 // ServerConfig 服务配置
@@ -33,6 +43,11 @@ type LLMConfig struct {
 	Model  string `mapstructure:"model"`
 }
 
+type AuthConfig struct {
+	JwtSecret   string   `mapstructure:"jwt_secret"`
+	UAWhiteList []string `mapstructure:"ua_white_list"`
+}
+
 // LLMSelect 大模型选择配置
 type LLMSelect struct {
 	Provider string `mapstructure:"provider"`
@@ -48,27 +63,16 @@ func (c *Config) GetActiveLLM() *LLMConfig {
 	}
 }
 
-// Load 加载配置
-//
-// 优先级：环境变量 > 配置文件。
-// 配置文件路径默认为 CWD 下的 agent.yaml，可通过 CONFIG_PATH 覆盖。
-// 环境变量使用大写下划线形式映射 yaml 路径，例如：
-//
-//	SERVER_PORT=9090
-//	LLM_PROVIDER=qianwen
-//	TRITON_URL=http://...
-//	DOUBAO_API_KEY=xxx
-//	DOUBAO_MODEL=ep-xxx
-//	QIANWEN_API_KEY=xxx
-func Load() *Config {
+// 加载配置
+func init() {
 	v := viper.New()
 
+	v.SetConfigFile("agent.yaml")
 	v.SetConfigType("yaml")
-	v.SetConfigFile(getEnv("CONFIG_PATH", "agent.yaml"))
 
 	v.AutomaticEnv()
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	// 显式绑定每个 key，确保即使 yaml 中没有该字段，环境变量也能生效
+
 	for _, key := range []string{
 		"server.port",
 		"triton.url",
@@ -80,20 +84,17 @@ func Load() *Config {
 	}
 
 	if err := v.ReadInConfig(); err != nil {
-		panic("failed to read config file: " + err.Error())
+		log.Fatalf("failed to read config file: %v", err)
 	}
 
 	var cfg Config
 	if err := v.Unmarshal(&cfg); err != nil {
-		panic("failed to parse config file: " + err.Error())
+		log.Fatalf("failed to parse config file: %v", err)
 	}
 
-	return &cfg
+	globalConfig = &cfg
 }
 
-func getEnv(key, defaultValue string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
-	}
-	return defaultValue
+func Get() *Config {
+	return globalConfig
 }

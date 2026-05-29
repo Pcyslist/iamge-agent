@@ -119,6 +119,7 @@ func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessR
 	var llmResp model.LLMResponse
 	resp, err := httpx.GetClient().
 		R().SetContext(ctx).
+		SetRetryCount(3).
 		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
 		SetBodyJsonMarshal(reqBody).
 		SetSuccessResult(&llmResp).
@@ -186,6 +187,7 @@ func (s *AgentService) callTriton(ctx context.Context, req *model.TritonRequest,
 	var tritonResp model.TritonResponse
 	resp, err := httpx.GetNoProxyClient().
 		R().SetContext(ctx).
+		SetRetryCount(3).
 		SetBodyJsonMarshal(req).
 		SetSuccessResult(&tritonResp).
 		Post(s.config.Triton.Host)
