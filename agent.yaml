@@ -8,11 +8,13 @@ doubao:
   api_key: "9c62b045-a9d6-402d-a6fb-02824f7412d2"
   host: "https://ark.cn-beijing.volces.com/api/v3"
   model: "ep-20260331165849-fw26h"
+  headers: 
 
 qianwen:
-  host: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  host: "https://apigw-beta.test.hihonor.com/api/compatible-mode/v1"
   api_key: sk-debac076eb194be0a7ce60c587ffc585
   model: qwen3-vl-flash
+  headers: 
 
 llm:
   provider: qianwen

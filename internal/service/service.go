@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"com.hihonor.imageagent/internal/config"
 	"com.hihonor.imageagent/internal/errorx"
@@ -118,13 +119,20 @@ func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessR
 	}
 
 	var llmResp model.LLMResponse
-	resp, err := httpx.GetClient().
+	req := httpx.GetClient().
 		R().SetContext(ctx).
 		SetRetryCount(3).
 		SetHeader("Authorization", "Bearer "+llmCfg.APIKey).
 		SetBodyJsonMarshal(reqBody).
-		SetSuccessResult(&llmResp).
-		Post(llmCfg.Host + "/chat/completions")
+		SetSuccessResult(&llmResp)
+	for _, header := range llmCfg.Headers {
+		kv := strings.SplitN(header, "=", 2)
+		if len(kv) == 2 {
+			req.SetHeader(kv[0], kv[1])
+		}
+	}
+
+	resp, err := req.Post(llmCfg.Host + "/chat/completions")
 	if err != nil {
 		return nil, err
 	}

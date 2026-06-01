@@ -38,9 +38,10 @@ type TritonConfig struct {
 
 // LLMConfig 大模型配置
 type LLMConfig struct {
-	APIKey string `mapstructure:"api_key"`
-	Host   string `mapstructure:"host"`
-	Model  string `mapstructure:"model"`
+	APIKey  string   `mapstructure:"api_key"`
+	Host    string   `mapstructure:"host"`
+	Model   string   `mapstructure:"model"`
+	Headers []string `mapstructure:"headers"`
 }
 
 type AuthConfig struct {
