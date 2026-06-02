@@ -24,13 +24,15 @@ func traceMiddleware() gin.HandlerFunc {
 	}
 }
 
-func accessLogMiddleware(headersOnSuc []string, headersOnErr []string) gin.HandlerFunc {
+func accessLogMiddleware(headersOnSuc [][]string, headersOnErr [][]string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		logHeaders := func(evt *zerolog.Event, headers []string) {
-			for _, header := range headers {
-				if v := c.GetHeader(header); v != "" {
-					evt.Str(header, v)
-					break
+		logHeaders := func(evt *zerolog.Event, headers [][]string) {
+			for _, hs := range headers {
+				for _, h := range hs {
+					if v := c.GetHeader(h); v != "" {
+						evt.Str(h, v)
+						break
+					}
 				}
 			}
 		}
@@ -66,7 +68,7 @@ func accessLogMiddleware(headersOnSuc []string, headersOnErr []string) gin.Handl
 	}
 }
 
-func NewServer(name string, headers []string, headersOnErr []string) *gin.Engine {
+func NewServer(name string, headers [][]string, headersOnErr [][]string) *gin.Engine {
 	r := gin.New()
 	r.Use(
 		gin.Recovery(),

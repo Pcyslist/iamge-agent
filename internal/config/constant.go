@@ -1,26 +1,26 @@
 package config
 
 var (
-	HeaderXToken          = "x-imagecloud-token"
-	HeaderXTraceID        = "x-imagecloud-trace-id"
-	HeaderXTimeZone       = "x-imagecloud-time-zone"
-	HeaderXUDID           = "x-imagecloud-udid"
-	HeaderXSysVersion     = "x-imagecloud-sys-version"
-	HeaderXAppPkg         = "x-imagecloud-app-pkg"
-	HeaderXAppVersion     = "x-imagecloud-app-version"
-	HeaderXDeviceModel    = "x-imagecloud-device-model"
-	HeaderXDeviceType     = "x-imagecloud-device-type"
-	HeaderXIssueCountry   = "x-imagecloud-issue-country"
-	HeaderXDisplayVersion = "x-imagecloud-display-version"
-	HeaderXSecurityExpire = "x-imagecloud-security-expire"
-	HeaderXSecuritySign   = "x-imagecloud-security-signature"
+	HeaderXToken          = []string{"x-imagecloud-token", "x-token"}
+	HeaderXTraceID        = []string{"x-imagecloud-trace-id", "x-trace-id"}
+	HeaderXTimeZone       = []string{"x-imagecloud-time-zone", "time_zone"}
+	HeaderXUDID           = []string{"x-imagecloud-udid", "x-udid", "android_id"}
+	HeaderXSysVersion     = []string{"x-imagecloud-sys-version", "x-sys-version"}
+	HeaderXAppPkg         = []string{"x-imagecloud-app-pkg", "x-app-pkg"}
+	HeaderXAppVersion     = []string{"x-imagecloud-app-version", "x-app-version"}
+	HeaderXDeviceModel    = []string{"x-imagecloud-device-model", "x-device-model"}
+	HeaderXDeviceType     = []string{"x-imagecloud-device-type", "x-device-type"}
+	HeaderXIssueCountry   = []string{"x-imagecloud-issue-country", "issue_country"}
+	HeaderXDisplayVersion = []string{"x-imagecloud-display-version"}
+	HeaderXSecurityExpire = []string{"x-imagecloud-security-expire", "X-Security-Expire", "x-security-expire"}
+	HeaderXSecuritySign   = []string{"x-imagecloud-security-signature", "X-Security-Signature", "x-security-signature"}
 
 	HeaderXMock     = "x-imagecloud-mock"
 	HeaderXFuncTest = "x-imagecloud-func-test"
 
 	HeaderUserAgent = "User-Agent"
 
-	HeaderXAll = []string{
+	HeaderXAll = [][]string{
 		HeaderXTraceID,
 		HeaderXTimeZone,
 		HeaderXUDID,

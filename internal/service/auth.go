@@ -3,7 +3,6 @@ package service
 import (
 	"errors"
 	"fmt"
-
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -27,14 +26,14 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		token := strings.TrimPrefix(c.GetHeader(config.HeaderXToken), "Bearer ")
+		token := strings.TrimPrefix(getHeader(c, config.HeaderXToken), "Bearer ")
 		if token == "" {
 			c.JSON(errorx.ErrMissingToken.StatusCode, errorx.ErrMissingToken)
 			c.Abort()
 			return
 		}
 
-		userID := c.GetHeader(config.HeaderXUDID)
+		userID := getHeader(c, config.HeaderXUDID)
 		if userID == "" {
 			c.JSON(errorx.ErrMissingUDID.StatusCode, errorx.ErrMissingUDID)
 			c.Abort()
@@ -85,4 +84,13 @@ func isUAAllowed(ua string, uaWhiteList []string) bool {
 		}
 	}
 	return false
+}
+
+func getHeader(c *gin.Context, headers []string) string {
+	for _, header := range headers {
+		if v := c.GetHeader(header); v != "" {
+			return v
+		}
+	}
+	return ""
 }

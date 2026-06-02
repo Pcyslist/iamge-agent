@@ -5,14 +5,14 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
+
 	"com.hihonor.imageagent/internal/config"
 	"com.hihonor.imageagent/internal/handler"
 	"com.hihonor.imageagent/internal/service"
 	"com.hihonor.imageagent/pkgs/httpx"
 	"com.hihonor.imageagent/pkgs/riskcontrol"
 	_ "com.hihonor.imageagent/pkgs/trace"
-
-	"github.com/gin-gonic/gin"
 )
 
 func main() {
@@ -23,17 +23,16 @@ func main() {
 	agentSvc := service.NewAgentService(config.Get())
 	agentHandler := handler.NewAgentHandler(agentSvc)
 
-	headers := []string{config.HeaderXTraceID}
+	headers := [][]string{config.HeaderXTraceID}
 	r := httpx.NewServer("AgentService", headers, config.HeaderXAll)
-	// r.Use(service.AuthMiddleware())
 
-	r.GET("/agent/v1/hello", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"message": "hello world",
-		})
+	v1 := r.Group("/agent/v1")
+	v1.Use(service.AuthMiddleware())
+	v1.POST("/process", agentHandler.Process)
+
+	r.GET("/agent/healthz", func(c *gin.Context) {
+		c.Status(http.StatusOK)
 	})
-
-	r.POST("/agent/v1/process", agentHandler.Process)
 
 	r.Run(fmt.Sprintf(":%d", config.Get().Server.Port))
 }
