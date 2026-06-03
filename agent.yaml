@@ -36,3 +36,11 @@ risk_control:
 auth:
   jwt_secret: 
   ua_white_list:
+
+log:
+  app: "imageai-agent"
+  level: "debug"
+  filename: 
+  max_size:
+  max_age:
+  max_backups:

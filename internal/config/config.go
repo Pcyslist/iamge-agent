@@ -1,12 +1,12 @@
 package config
 
 import (
-	"log"
 	"strings"
 
 	"github.com/spf13/viper"
 
 	"com.hihonor.imageagent/pkgs/kafka"
+	"com.hihonor.imageagent/pkgs/log"
 	"com.hihonor.imageagent/pkgs/redis"
 	"com.hihonor.imageagent/pkgs/riskcontrol"
 )
@@ -24,6 +24,7 @@ type Config struct {
 	Kafka       *kafka.Config      `mapstructure:"kafka"`
 	RiskControl riskcontrol.Config `mapstructure:"risk_control"`
 	Auth        AuthConfig         `mapstructure:"auth"`
+	Log         log.Config         `mapstructure:"log"`
 }
 
 // ServerConfig 服务配置

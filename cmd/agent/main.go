@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -11,11 +10,14 @@ import (
 	"com.hihonor.imageagent/internal/handler"
 	"com.hihonor.imageagent/internal/service"
 	"com.hihonor.imageagent/pkgs/httpx"
+	"com.hihonor.imageagent/pkgs/log"
 	"com.hihonor.imageagent/pkgs/riskcontrol"
 	_ "com.hihonor.imageagent/pkgs/trace"
 )
 
 func main() {
+	log.Init(config.Get().Log)
+
 	if err := riskcontrol.New(config.Get().RiskControl, nil, nil); err != nil {
 		log.Fatalf("start risk control: %v", err)
 	}

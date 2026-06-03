@@ -4,17 +4,64 @@ package log
 
 import (
 	"context"
+	"io"
+	"log"
 	"os"
 
 	"github.com/rs/zerolog"
+	"gopkg.in/natefinch/lumberjack.v2"
 
 	"com.hihonor.imageagent/pkgs/trace"
 )
 
-var defaultLogger zerolog.Logger
+type Config struct {
+	App        string `mapstructure:"app"`
+	Level      string `mapstructure:"level"`
+	FileName   string `mapstructure:"filename"`
+	MaxSize    int    `mapstructure:"max_size"`
+	MaxAge     int    `mapstructure:"max_age"`
+	MaxBackups int    `mapstructure:"max_backups"`
+}
 
-func init() {
-	defaultLogger = zerolog.New(os.Stdout).With().Logger()
+var defaultLogger zerolog.Logger
+var defaultLogFileMaxMBSize = 100
+var defaultLogFileMaxBackups = 100
+var defaultLogFileMaxAge = 30
+
+func Init(cfg Config) {
+	lvl, _ := zerolog.ParseLevel(cfg.Level)
+	if lvl == zerolog.NoLevel {
+		lvl = zerolog.InfoLevel
+	}
+	zerolog.SetGlobalLevel(lvl)
+	zerolog.TimeFieldFormat = "2006-01-02T15:04:05.999Z07:00"
+
+	writers := []io.Writer{os.Stdout}
+
+	if cfg.FileName != "" {
+		if cfg.MaxSize <= 0 {
+			cfg.MaxSize = defaultLogFileMaxMBSize
+		}
+		if cfg.MaxBackups <= 0 {
+			cfg.MaxBackups = defaultLogFileMaxBackups
+		}
+		if cfg.MaxAge <= 0 {
+			cfg.MaxAge = defaultLogFileMaxAge
+		}
+		writers = append(writers, &lumberjack.Logger{
+			Filename:   cfg.FileName,
+			MaxSize:    cfg.MaxSize,
+			MaxBackups: cfg.MaxBackups,
+			MaxAge:     cfg.MaxAge,
+			Compress:   false,
+		})
+	}
+
+	l := zerolog.New(io.MultiWriter(writers...)).With()
+	if cfg.App != "" {
+		l = l.Str("app", cfg.App)
+	}
+	defaultLogger = l.Logger()
 }
 
 func D(ctx context.Context) *zerolog.Event {
@@ -52,4 +99,8 @@ func with(ctx context.Context, evt *zerolog.Event) *zerolog.Event {
 	}
 
 	return evt.Timestamp().Str("trace_id", traceID)
+}
+
+func Fatalf(format string, v ...any) {
+	log.Fatalf(format, v...)
 }
