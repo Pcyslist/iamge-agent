@@ -6,6 +6,7 @@ type AgentRequest struct {
 	Session   Session `json:"session"`
 	Data      Data    `json:"data"`
 	Tools     []Tool  `json:"tools"`
+	Access    Access  `json:"access"`
 }
 
 // Session 会话信息
@@ -49,6 +50,11 @@ type PropertySchema struct {
 	Enum        []interface{}             `json:"enum,omitempty"`
 	Properties  map[string]PropertySchema `json:"properties,omitempty"`
 	Required    []string                  `json:"required,omitempty"`
+}
+
+type Access struct {
+	ClientId  string `json:"clientId"`
+	ClientVer string `json:"clientVer"`
 }
 
 // LLMTool LLM标准工具格式（转换后）
@@ -142,11 +148,12 @@ type PreprocessResult struct {
 
 // PostprocessInput 后处理输入
 type PostprocessInput struct {
-	ProcessType string        `json:"PROCESS_TYPE"`
-	ToolCalls   []interface{} `json:"tool_calls"`
-	SessionId   string        `json:"sessionId"`
-	RequestId   string        `json:"requestId"`
-	UserInput   string        `json:"userInput"`
+	ProcessType string           `json:"PROCESS_TYPE"`
+	ToolCalls   []map[string]any `json:"tool_calls"`
+	SessionId   string           `json:"sessionId"`
+	RequestId   string           `json:"requestId"`
+	UserInput   string           `json:"userInput"`
+	ClientVer   string           `json:"clientVer"`
 }
 
 // LLMResponse 大模型响应

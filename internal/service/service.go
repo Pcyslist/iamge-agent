@@ -38,10 +38,8 @@ func NewAgentService(cfg *config.Config) *AgentService {
 
 // Process 处理完整流程
 func (s *AgentService) Process(ctx context.Context, req *model.AgentRequest) (*model.FinalResponse, error) {
-	// 获取用户输入
-	userInput := ""
-	if len(req.Data.Messages) > 0 {
-		userInput = req.Data.Messages[0].Content
+	if req.Access.ClientVer == "" {
+		req.Access.ClientVer = "1.0.0"
 	}
 
 	// 1. 前处理
@@ -57,7 +55,7 @@ func (s *AgentService) Process(ctx context.Context, req *model.AgentRequest) (*m
 	}
 
 	// 3. 后处理
-	finalResult, err := s.Postprocess(ctx, toolCalls, preResult.SessionId, preResult.RequestId, userInput)
+	finalResult, err := s.Postprocess(ctx, toolCalls, req)
 	if err != nil {
 		return nil, err
 	}
@@ -73,40 +71,22 @@ func (s *AgentService) Preprocess(ctx context.Context, req *model.AgentRequest) 
 		llmTools[i] = *tool.ConvertToLLMFormat()
 	}
 
-	input := model.PreprocessInput{
-		ProcessType: "preprocess",
-		AgentName:   req.AgentName,
-		Session:     req.Session,
-		Data:        req.Data,
-		Tools:       llmTools,
-	}
+	llmMessages := make([]model.Message, 0)
+	llmMessages = append(llmMessages, model.Message{
+		Role:    "system",
+		Content: "你是任务规划助手，支持多段任务编排。\n\n用户可能在一句话中包含多个任务，每个任务独立调用一次工具。\n\n只输出 JSON 数组。",
+	})
+	llmMessages = append(llmMessages, req.Data.Messages...)
 
-	inputBytes, err := json.Marshal(input)
-	if err != nil {
-		return nil, fmt.Errorf("preprocess: marshal input: %w", err)
+	result := &model.PreprocessResult{
+		Tools:    llmTools,
+		Messages: llmMessages,
 	}
-
-	tritonReq := model.TritonRequest{
-		Inputs: []model.TritonInput{
-			{
-				Name:     "INPUT_DATA",
-				Shape:    []int{1},
-				Datatype: "BYTES",
-				Data:     []string{string(inputBytes)},
-			},
-		},
-	}
-
-	var result model.PreprocessResult
-	if err := s.callTriton(ctx, &tritonReq, &result); err != nil {
-		return nil, errorx.ErrRequestLLM.WithErr(fmt.Errorf("preprocess: %w", err))
-	}
-
-	return &result, nil
+	return result, nil
 }
 
 // CallLLM 调用大模型
-func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessResult) ([]any, error) {
+func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessResult) ([]map[string]any, error) {
 	llmCfg := s.config.GetActiveLLM()
 
 	reqBody := map[string]any{
@@ -142,29 +122,32 @@ func (s *AgentService) CallLLM(ctx context.Context, preResult *model.PreprocessR
 		return nil, fmt.Errorf("status=%d, body=%s", resp.StatusCode, resp.String())
 	}
 
-	// 提取tool_calls，格式: [["tool_name", {params}], ...]
-	var toolCalls []any
+	// 提取tool_calls
+	var toolCalls []map[string]any
 	if len(llmResp.Choices) > 0 && len(llmResp.Choices[0].Message.ToolCalls) > 0 {
 		for _, tc := range llmResp.Choices[0].Message.ToolCalls {
 			var params map[string]any
 			if err := json.Unmarshal([]byte(tc.Function.Arguments), &params); err != nil {
 				params = make(map[string]any)
 			}
-			toolCalls = append(toolCalls, []any{tc.Function.Name, params})
+			toolCalls = append(toolCalls, map[string]any{
+				"tool":   tc.Function.Name,
+				"params": params,
+			})
 		}
 	}
-
 	return toolCalls, nil
 }
 
 // Postprocess 调用Triton后处理（不使用代理）
-func (s *AgentService) Postprocess(ctx context.Context, toolCalls []any, sessionId, requestId, userInput string) (*model.FinalResponse, error) {
+func (s *AgentService) Postprocess(ctx context.Context, toolCalls []map[string]any, req *model.AgentRequest) (*model.FinalResponse, error) {
 	input := model.PostprocessInput{
 		ProcessType: "postprocess",
 		ToolCalls:   toolCalls,
-		SessionId:   sessionId,
-		RequestId:   requestId,
-		UserInput:   userInput,
+		SessionId:   req.Session.SessionId,
+		RequestId:   req.Session.RequestId,
+		UserInput:   req.Data.Messages[0].Content,
+		ClientVer:   req.Access.ClientVer,
 	}
 
 	inputBytes, err := json.Marshal(input)

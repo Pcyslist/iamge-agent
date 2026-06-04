@@ -23,10 +23,12 @@ type Config struct {
 	MaxBackups int    `mapstructure:"max_backups"`
 }
 
-var defaultLogger zerolog.Logger
-var defaultLogFileMaxMBSize = 100
-var defaultLogFileMaxBackups = 100
-var defaultLogFileMaxAge = 30
+var (
+	defaultLogger            zerolog.Logger
+	defaultLogFileMaxMBSize  = 100
+	defaultLogFileMaxBackups = 100
+	defaultLogFileMaxAge     = 30
+)
 
 func Init(cfg Config) {
 	lvl, _ := zerolog.ParseLevel(cfg.Level)
