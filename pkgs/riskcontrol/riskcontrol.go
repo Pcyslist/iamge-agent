@@ -167,11 +167,7 @@ func (r *RiskControl) Identity(ctx context.Context, objs []*IdentityObject) ([]*
 	eg.SetLimit(len(objs))
 	for _, obj := range objs {
 		eg.Go(func(obj *IdentityObject) func() error {
-			// 以下情况都按成功处理（只有明确获取到审核结果不为"ACCEPT"才认为失败）
-			// * 请求 Identity 接口失败
-			// * 超时未获取到 Identity 的结果
-			// * Identity 结果内容格式不合法
-
+			// Identity 只做风控，并返回实际的风控接口，不做业务风控逻辑处理
 			return func() error {
 				var err error
 				taskID := uuid.NewString()
